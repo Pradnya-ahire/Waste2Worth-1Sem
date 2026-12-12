@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard | Waste2Worth</title>
+
+    <link rel="stylesheet" href="css/customer-dashboard.css">
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <span class="logo-icon">♻</span>
+            <h2>Waste2Worth</h2>
+        </div>
+
+        <p class="menu-heading">MAIN MENU</p>
+
+        <nav class="sidebar-menu">
+            <a href="customer-dashboard.html" class="active">▦ Dashboard</a>
+            <a href="#scrap-rates">▤ Market Rates</a>
+            <a href="sell-scrap.html">＋ New Request</a>
+            <a href="my-requests.html">▣ My Requests</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-profile">
+                <div class="profile-avatar">RK</div>
+
+                <div>
+                    <h4>Rhea Kapoor</h4>
+                    <p>Customer</p>
+                </div>
+            </div>
+
+            <a href="login.html" class="logout">↪ Logout</a>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOP BAR -->
+        <header class="topbar">
+
+            <div class="location">
+                <span>⌖</span>
+                Pune, Maharashtra
+            </div>
+
+            <div class="topbar-profile">
+                <span class="notification">♧</span>
+
+                <div class="top-avatar">RK</div>
+
+                <div>
+                    <h4>Rhea Kapoor</h4>
+                    <p>Customer</p>
+                </div>
+
+                <span>⌄</span>
+            </div>
+
+        </header>
+
+
+        <!-- WELCOME SECTION -->
+        <section class="welcome-section">
+
+            <div>
+                <p class="section-label">CUSTOMER DASHBOARD</p>
+
+                <h1>Good morning, Rhea <span>✦</span></h1>
+
+                <p class="welcome-text">
+                    Here's your recycling activity at a glance.
+                </p>
+            </div>
+
+            <a href="sell-scrap.html" class="new-request-btn">
+                + New Request
+            </a>
+
+        </section>
+
+
+        <!-- SUMMARY CARDS -->
+        <section class="stats-container">
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <p>Active requests</p>
+                    <span class="stat-icon green">▣</span>
+                </div>
+
+                <h2>02</h2>
+                <p class="stat-description">Currently in progress</p>
+            </div>
+
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <p>Total recycled</p>
+                    <span class="stat-icon blue">♻</span>
+                </div>
+
+                <h2>84.6 kg</h2>
+                <p class="stat-description">Across all pickups</p>
+            </div>
+
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <p>Total earned</p>
+                    <span class="stat-icon orange">₹</span>
+                </div>
+
+                <h2>₹1,842</h2>
+                <p class="stat-description">From scrap sales</p>
+            </div>
+
+        </section>
+
+
+        <!-- DASHBOARD LOWER SECTION -->
+        <section class="dashboard-bottom">
+
+            <!-- RECENT REQUESTS -->
+            <div class="requests-card">
+
+                <div class="card-heading">
+                    <div>
+                        <h2>Recent Requests</h2>
+                        <p>Track your latest scrap pickups.</p>
+                    </div>
+
+                    <a href="my-requests.html">View all →</a>
+                </div>
+
+
+                <div class="table-container">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>REQUEST</th>
+                                <th>MATERIAL</th>
+                                <th>HUB</th>
+                                <th>PICKUP</th>
+                                <th>STATUS</th>
+                                <th>ACTION</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            <tr>
+                                <td>WW-2024</td>
+                                <td>Paper, Cardboard</td>
+                                <td>Kothrud Hub</td>
+                                <td>Today, 10 AM</td>
+                                <td>
+                                    <span class="status assigned">
+                                        Assigned
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="request-tracking.html">Track</a>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>WW-2023</td>
+                                <td>Plastic</td>
+                                <td>Karve Nagar</td>
+                                <td>Yesterday</td>
+                                <td>
+                                    <span class="status completed">
+                                        Completed
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="request-tracking.html">View</a>
+                                </td>
+                            </tr>
+
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            <!-- ENVIRONMENTAL IMPACT -->
+            <div class="impact-card">
+
+                <p class="section-label">YOUR ENVIRONMENTAL IMPACT</p>
+
+                <div class="impact-icon">♻</div>
+
+                <h2>You're making a difference!</h2>
+
+                <div class="impact-number">
+                    84.6 kg
+                </div>
+
+                <p class="impact-description">
+                    of waste recycled
+                </p>
+
+                <div class="impact-divider"></div>
+
+                <div class="co2-info">
+                    <span>🌱</span>
+
+                    <div>
+                        <h3>126 kg CO₂</h3>
+                        <p>Estimated CO₂ saved through your recycling efforts.</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>

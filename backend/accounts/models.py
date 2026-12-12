@@ -69,7 +69,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     account_status = models.CharField(
         max_length=20,
         choices=AccountStatus.choices,
-        default=AccountStatus.ACTIVE,
+        default=AccountStatus.PENDING,  # fail-safe: approval must be given explicitly
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -84,4 +84,3 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return f'{self.full_name} ({self.email})'
-
