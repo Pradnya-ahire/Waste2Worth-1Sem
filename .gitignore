@@ -1,5 +1,22 @@
-.venv/
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+venv/
+.venv/
+env/
+
+# Django
 db.sqlite3
-.envgit status
+*.log
+staticfiles/
+backend/media/*
+!backend/media/.gitkeep
+
+# Secrets / local config
+.env
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

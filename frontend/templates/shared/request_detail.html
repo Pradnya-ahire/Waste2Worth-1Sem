@@ -1,0 +1,105 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}{{ req.display_id }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url back_url %}">{% icon 'arrow-left' 17 %} {{ back_label }}</a>
+<div class="page-head"><div><span class="eyebrow">Request detail</span><h1>{{ req.display_id }}</h1><p>Created {{ req.created_at|date:"j F Y, g:i A" }} · {{ req.type_label }} request</p></div>
+  <span class="badge badge-{{ req.status_class }}">{{ req.status_text }}</span></div>
+
+<div class="detail-grid">
+  <div class="stack">
+    <div class="card">
+      <h3>Pickup progress</h3>
+      <div class="timeline">
+        {% for s in timeline %}<div class="{% if s.done %}done{% endif %}{% if req.request_status == 'REJECTED' and forloop.last %} bad{% endif %}"><i>{% if s.done %}{% if req.request_status == 'REJECTED' and forloop.last %}{% icon 'x' 14 %}{% else %}{% icon 'check' 14 %}{% endif %}{% else %}{{ forloop.counter }}{% endif %}</i>
+          <span><strong>{{ s.title }}</strong><small>{% if s.sub %}{{ s.sub }}{% if s.time %} · {% endif %}{% endif %}{% if s.time %}{{ s.time|date:"j M, g:i A" }}{% elif not s.sub %}Awaiting{% endif %}</small></span></div>{% endfor %}
+      </div>
+      {% if assignment and role_label != 'Collector' %}
+      <div class="collector-card"><div class="avatar">{{ assignment.collector.user.initials }}</div><span><small>Assigned collector</small><strong>{{ assignment.collector.user.full_name }}</strong><small>{{ assignment.collector.vehicle_no }}</small></span><a class="call" href="tel:{{ assignment.collector.user.phone }}" aria-label="Call collector">{% icon 'phone' 18 %}</a></div>
+      {% elif not assignment and req.request_status == 'APPROVED' %}<div class="notice warn">{% icon 'clock-3' 18 %} Approved — waiting for an available collector to be assigned.</div>{% endif %}
+    </div>
+
+    <div class="card">
+      <h3>Scrap items</h3>
+      {% for it in items %}
+      <div class="line-item"><span class="material-icon small">{{ it.material.code }}</span>
+        <span><strong>{{ it.material.material_name }}</strong><small>Approx. {{ it.approx_quantity|floatformat:"-2" }} kg{% if req.is_sell %} · Rate ₹{{ it.applied_buying_rate|default:it.rate_now|floatformat:"-2" }}/kg{% endif %}{% if it.actual_weight is not None %} · Actual {{ it.actual_weight|floatformat:"-2" }} kg{% endif %}</small></span>
+        {% if req.is_sell %}<b>{% if it.final_value is not None %}{{ it.final_value|inr }}{% else %}~{{ it.estimated_value|inr }}{% endif %}</b>{% endif %}</div>
+      {% if it.photos.all %}<div class="photos">{% for ph in it.photos.all %}<a href="{{ ph.photo_path.url }}" target="_blank" rel="noopener"><img src="{{ ph.photo_path.url }}" alt="{{ it.material.material_name }} photo"></a>{% endfor %}</div>{% endif %}
+      {% endfor %}
+    </div>
+
+    {% if role_label == 'Collector' and is_mine %}
+    <div class="card pickup-actions">
+      <h3>Update pickup</h3>
+      {% if req.request_status == 'APPROVED' %}
+        <p class="helper">Head to the customer’s address, then tell them you’re on your way.</p>
+        <form method="post" action="{% url 'collector_on_the_way' req.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon 'truck' 18 %} Mark on the way</button></form>
+      {% elif req.request_status == 'ON_THE_WAY' %}
+        <p class="helper">Once you have the scrap with you, mark it as collected.</p>
+        <form method="post" action="{% url 'collector_collected' req.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon 'package-check' 18 %} Mark collected</button></form>
+      {% elif req.request_status == 'COLLECTED' %}
+        <div class="step-banner">{% icon 'clipboard-check' 18 %} Enter the actual weight of each item{% if req.is_sell %}, pay the customer in cash,{% endif %} then submit to the hub.</div>
+        <form class="collect-form" method="post" action="{% url 'collector_submit' req.pk %}" data-sell="{% if req.is_sell %}1{% else %}0{% endif %}">
+          {% csrf_token %}
+          {% for it in items %}
+          <div class="weight-line"><span><strong>{{ it.material.material_name }}</strong><small>Approx. {{ it.approx_quantity|floatformat:"-2" }} kg{% if req.is_sell %} · ₹{{ it.rate_now|floatformat:"-2" }}/kg{% endif %}</small></span>
+            <input class="weight-input" name="weight_{{ it.pk }}" type="number" min="0.01" step="0.01" required placeholder="Actual kg" data-rate="{% if req.is_sell %}{{ it.rate_now }}{% else %}0{% endif %}" aria-label="Actual weight in kg"><b class="line-total"></b></div>
+          {% endfor %}
+          {% if req.is_sell %}
+          <div class="calculation"><span>Final selling amount</span><strong id="calc-total">₹0.00</strong></div>
+          <label class="check"><input type="checkbox" name="cash_paid" value="1"> I paid the customer this amount in cash — mark Payment Completed</label>
+          {% else %}<div class="notice">{% icon 'gift' 18 %} Donation — no payment is needed.</div>{% endif %}
+          <p class="helper">Submitting records the weights{% if req.is_sell %}, the payment{% endif %} and sends the scrap to the hub for verification.</p>
+          <button class="btn btn-primary" type="submit" style="margin-top:12px">{% icon 'package-check' 18 %} Submit to hub</button>
+        </form>
+      {% else %}<div class="notice">{% icon 'circle-check-big' 18 %} Submitted to the hub. The hub will verify the scrap and complete the request.</div>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if role_label == 'Hub Manager' %}
+      {% if req.request_status == 'REQUESTED' %}
+      <div class="card"><h3>Hub decision</h3><p>Approve to assign this request to the next available collector (Round-Robin).</p>
+        <div class="compact-actions" style="margin-top:14px">
+          <form method="post" action="{% url 'hub_approve' req.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-primary" type="submit">{% icon 'check' 17 %} Approve</button></form>
+          <button class="btn btn-danger" type="button" data-modal="reject-modal" data-action="{% url 'hub_reject' req.pk %}" data-title="Reject {{ req.display_id }}?">{% icon 'x' 17 %} Reject</button>
+        </div></div>
+      {% elif req.request_status == 'APPROVED' and not assignment %}
+      <div class="card"><h3>Assignment</h3><p>No collector is assigned yet.</p><form method="post" action="{% url 'hub_assign_one' req.pk %}" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-primary" type="submit">{% icon 'route' 18 %} Assign now (Round-Robin)</button></form></div>
+      {% elif req.request_status == 'APPROVED' or req.request_status == 'ON_THE_WAY' %}
+      <div class="card"><h3>Assignment</h3><p>Collector unavailable? Reassign this pickup before it is collected.</p><div style="margin-top:14px"><button class="btn btn-outline" type="button" data-modal="reassign-modal" data-action="{% url 'hub_reassign' req.pk %}" data-title="Reassign {{ req.display_id }}">{% icon 'pencil' 17 %} Reassign</button></div></div>
+      {% elif req.request_status == 'SUBMITTED_TO_HUB' %}
+      <div class="card"><h3>Verify &amp; complete</h3><p>Check the material and confirm the weight. Inventory is updated on completion.</p>
+        <form method="post" action="{% url 'hub_complete' req.pk %}" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+          {% for it in items %}<div class="weight-row" style="margin-bottom:10px"><span class="mat">{{ it.material.material_name }}</span><label class="field"><span>Collector weight</span><input value="{{ it.actual_weight|floatformat:'-2' }} kg" disabled></label><label class="field"><span>Verified weight (kg)</span><input name="weight_{{ it.pk }}" type="number" step="0.01" min="0.01" value="{{ it.actual_weight|floatformat:'2' }}" required></label></div>{% endfor %}
+          <label class="check"><input type="checkbox" name="material_ok" value="1"> I have verified the material and weight</label>
+          <button class="btn btn-primary" type="submit" style="margin-top:14px">{% icon 'circle-check-big' 18 %} Verify &amp; complete</button></form></div>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <div class="card summary">
+      <h3>Request summary</h3>
+      <dl>
+        <div><dt>Type</dt><dd>{{ req.type_label }}</dd></div>
+        <div><dt>Hub</dt><dd>{{ req.hub.hub_name }}</dd></div>
+        {% if role_label != 'Customer' %}<div><dt>Customer</dt><dd>{{ req.customer.user.full_name }}</dd></div><div><dt>Phone</dt><dd><a href="tel:{{ req.customer.user.phone }}" class="green">{{ req.customer.user.phone }}</a></dd></div>{% endif %}
+        <div><dt>Preferred time</dt><dd>{{ req.preferred_datetime|date:"j M Y, g:i A" }}</dd></div>
+        <div><dt>Approx. quantity</dt><dd>{{ req.approx_total|floatformat:"-2" }} kg</dd></div>
+        <div><dt>Actual weight</dt><dd>{% if req.actual_total is not None %}{{ req.actual_total|floatformat:"-2" }} kg{% else %}Pending{% endif %}</dd></div>
+        {% if req.is_sell %}
+        <div><dt>Estimated value</dt><dd>{{ req.estimated_total|inr }}</dd></div>
+        <div><dt>Payment</dt><dd>{% if payment %}{% if payment.payment_status == 'PAYMENT_COMPLETED' %}Paid in cash{% else %}Pending{% endif %}{% else %}Pending{% endif %}</dd></div>
+        <div class="total"><dt>Final value</dt><dd>{% if req.final_total is not None %}{{ req.final_total|inr }}{% else %}Pending{% endif %}</dd></div>
+        {% else %}<div class="total"><dt>Payment</dt><dd>Donation</dd></div>{% endif %}
+      </dl>
+      <h4>Pickup address</h4>
+      <p>{% icon 'map-pin' 17 %} {{ req.pickup_address }}</p>
+    </div>
+    <div class="card"><h3>Activity log</h3>
+      <div class="log-list">{% for l in logs %}<div><strong>{{ l.new_status|statuslabel }}{% if l.old_status == l.new_status %} · update{% endif %}</strong>{% if l.remarks %}<span>{{ l.remarks }}</span>{% endif %}<small>{{ l.changed_at|date:"j M Y, g:i A" }}</small></div>{% endfor %}</div></div>
+  </div>
+</div>
+{% endblock %}
+{% block modals %}{% if role_label == 'Hub Manager' %}{% include 'hub/_modals.html' %}{% endif %}{% endblock %}
