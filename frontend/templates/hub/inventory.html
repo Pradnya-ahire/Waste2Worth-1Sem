@@ -1,0 +1,14 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}Inventory{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Material stock</span><h1>Hub inventory</h1><p>Quantities available at your hub, updated when requests are completed.</p></div></div>
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-top"><span>Total inventory</span><i>{% icon 'box' 20 %}</i></div><strong>{{ total|floatformat:"-1" }} kg</strong><small>All materials</small></div>
+  <div class="stat-card"><div class="stat-top"><span>Materials in stock</span><i>{% icon 'recycle' 20 %}</i></div><strong>{{ in_stock }}</strong><small>of {{ rows|length }} material types</small></div>
+  <div class="stat-card"><div class="stat-top"><span>Completed requests</span><i>{% icon 'circle-check-big' 20 %}</i></div><strong>{{ completed }}</strong><small>Verified by your hub</small></div>
+</div>
+<div class="card inventory"><div class="card-head"><div><h3>Quantity by material</h3><p>Current stock in kilograms</p></div></div>
+{% for r in rows %}<div class="bar-row"><span>{{ r.material.material_name }}</span><div><i style="width: {{ r.pct }}%"></i></div><strong>{{ r.qty|floatformat:"-2" }} kg</strong></div>{% empty %}<div class="empty">No materials defined yet.</div>{% endfor %}
+</div>
+{% endblock %}
