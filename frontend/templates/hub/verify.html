@@ -1,0 +1,16 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}Verify &amp; complete{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Final check</span><h1>Verify weight &amp; complete</h1><p>Confirm the received material and weight before it is added to inventory.</p></div></div>
+<div class="verify-list">
+{% for r in rows %}
+<form class="verify-card card" method="post" action="{% url 'hub_complete' r.pk %}">{% csrf_token %}
+  <div><span class="badge badge-submitted_to_hub">SUBMITTED TO HUB</span><h3><a href="{% url 'hub_request_detail' r.pk %}">{{ r.display_id }}</a> · {{ r.customer.user.full_name }}</h3><p>{{ r.type_label }} · Collector: {{ r.collector.user.full_name|default:"—" }}</p>
+    <label class="check" style="margin-top:14px"><input type="checkbox" name="material_ok" value="1"> Material verified</label></div>
+  <div class="weights">{% for it in r.items.all %}<div class="weight-row"><span class="mat">{{ it.material.material_name }}</span><label class="field"><span>Collector weight</span><input disabled value="{{ it.actual_weight|floatformat:'-2' }} kg"></label><label class="field"><span>Verified weight (kg)</span><input name="weight_{{ it.pk }}" type="number" min="0.01" step="0.01" value="{{ it.actual_weight|floatformat:'2' }}" required></label></div>{% endfor %}</div>
+  <div class="verify-total"><span><small>{% if r.is_sell %}Final value paid{% else %}Donation{% endif %}</small><strong>{{ r.value_display }}</strong></span><button class="btn btn-primary" type="submit">{% icon 'circle-check-big' 18 %} Verify &amp; complete</button></div>
+</form>
+{% empty %}<div class="card empty">Nothing to verify right now. Requests appear here after a collector submits scrap to your hub.</div>{% endfor %}
+</div>
+{% endblock %}
