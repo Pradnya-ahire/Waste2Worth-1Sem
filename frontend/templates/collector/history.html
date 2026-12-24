@@ -1,0 +1,8 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}History{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Pickup record</span><h1>History</h1><p>Pickups you have submitted to the hub or that the hub has completed.</p></div></div>
+<form class="filter-row" method="get"><div class="search">{% icon 'search' 18 %}<input name="q" value="{{ q }}" placeholder="Search customer or ID"></div><button class="btn btn-outline" type="submit">Search</button></form>
+{% include 'partials/request_table.html' with rows=rows detail_url='collector_pickup_detail' show_user=True empty_text='No submitted pickups yet.' %}
+{% endblock %}
