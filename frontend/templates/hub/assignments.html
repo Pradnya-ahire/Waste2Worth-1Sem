@@ -1,0 +1,28 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}Assignments{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Smart routing</span><h1>Round-robin assignments</h1><p>Approved requests are given to available collectors in a fair, cyclic order.</p></div>
+  {% if waiting %}<form method="post" action="{% url 'hub_assign_all' %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon 'route' 18 %} Assign waiting requests</button></form>{% endif %}</div>
+<div class="queue-card card"><span class="eyebrow">Next in turn</span>
+  {% if nxt %}
+  <div class="next-collector"><div class="avatar">{{ nxt.user.initials }}</div><div><h2>{{ nxt.user.full_name }}</h2><p>Available · {{ nxt.active_now }} active pickup{{ nxt.active_now|pluralize }}</p></div><span class="badge badge-available">AVAILABLE</span></div>
+  <div class="queue-list">{% for c in rest %}<span><i>{{ forloop.counter|add:1 }}</i><strong>{{ c.user.full_name }}</strong><small>Available</small></span>{% endfor %}
+    {% for c in unavailable %}<span><i>–</i><strong>{{ c.user.full_name }}</strong><small>Unavailable (skipped)</small></span>{% endfor %}</div>
+  {% else %}<div class="notice warn" style="margin-top:12px">{% icon 'clock-3' 18 %} No collector is available right now. Requests wait until a collector becomes available.</div>{% endif %}
+</div>
+{% if waiting %}
+<div class="card mb"><div class="card-head"><div><h3>Waiting for a collector</h3><p>Approved requests without an assigned collector</p></div></div>
+  <div class="table-wrap stack-mobile"><table><thead><tr><th>Request</th><th>Customer</th><th>Material</th><th>Pickup</th><th>Action</th></tr></thead><tbody>
+  {% for r in waiting %}<tr><td data-label="Request"><strong>{{ r.display_id }}</strong><small>{{ r.type_label }}</small></td><td data-label="Customer">{{ r.customer.user.full_name }}</td><td data-label="Material">{{ r.material_names }}</td><td data-label="Pickup">{{ r.preferred_datetime|date:"j M, g:i A" }}</td>
+  <td data-label="Action"><form method="post" action="{% url 'hub_assign_one' r.pk %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">Assign now</button></form></td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}
+<div class="card"><div class="card-head"><div><h3>Current assignments</h3><p>Pickups in progress and their collectors</p></div></div>
+  <div class="table-wrap stack-mobile">{% if current %}<table><thead><tr><th>Request</th><th>Customer</th><th>Collector</th><th>Pickup</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  {% for r in current %}{% with a=r.active_assignment %}<tr><td data-label="Request"><strong><a href="{% url 'hub_request_detail' r.pk %}">{{ r.display_id }}</a></strong><small>{{ r.type_label }}</small></td><td data-label="Customer">{{ r.customer.user.full_name }}</td>
+  <td data-label="Collector"><strong>{{ a.collector.user.full_name }}</strong>{% if not a.collector.is_available %}<small style="color:var(--red)">Unavailable — consider reassigning</small>{% endif %}</td>
+  <td data-label="Pickup">{{ r.preferred_datetime|date:"j M, g:i A" }}</td><td data-label="Status"><span class="badge badge-{{ r.status_class }}">{{ r.status_text }}</span></td>
+  <td data-label="Action">{% if r.request_status != 'COLLECTED' %}<button class="btn btn-outline btn-sm" type="button" data-modal="reassign-modal" data-action="{% url 'hub_reassign' r.pk %}" data-title="Reassign {{ r.display_id }}">{% icon 'pencil' 16 %} Reassign</button>{% else %}—{% endif %}</td></tr>{% endwith %}{% endfor %}</tbody></table>
+  {% else %}<div class="empty">No pickups are currently assigned.</div>{% endif %}</div></div>
+{% endblock %}
+{% block modals %}{% include 'hub/_modals.html' %}{% endblock %}
