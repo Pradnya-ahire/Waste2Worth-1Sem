@@ -1,0 +1,12 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}Assigned pickups{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Your route</span><h1>Assigned pickups</h1><p>Pickups assigned to you by your hub, earliest first.</p></div></div>
+<div class="route-banner"><div>{% icon 'route' 24 %}<span><small>Open pickups</small><strong>{{ rows|length }} stop{{ rows|length|pluralize }}</strong></span></div></div>
+<div class="pickup-list">
+{% for r in rows %}<a class="pickup-list-card" href="{% url 'collector_pickup_detail' r.pk %}"><i>{{ forloop.counter }}</i><div><span><strong>{{ r.customer.user.full_name }}</strong><span class="badge badge-{{ r.status_class }}">{{ r.status_text }}</span></span>
+  <p>{% icon 'map-pin' 15 %} {{ r.pickup_address }}</p><small>{{ r.material_names }} · Approx. {{ r.approx_total|floatformat:"-2" }} kg · {{ r.type_label }} · {{ r.preferred_datetime|date:"j M, g:i A" }}</small></div>{% icon 'arrow-right' 20 %}</a>
+{% empty %}<div class="card empty">No pickups assigned right now.</div>{% endfor %}
+</div>
+{% endblock %}
