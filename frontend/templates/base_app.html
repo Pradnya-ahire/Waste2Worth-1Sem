@@ -22,7 +22,6 @@
       <button class="menu-button" type="button" data-menu-open aria-label="Open menu">{% icon 'menu' 22 %}</button>
       <div><span class="location">{% icon 'map-pin' 15 %} Pune, Maharashtra</span></div>
       <div class="header-actions">
-        {% include 'partials/language.html' %}
         <span class="profile-button"><span class="avatar">{{ request.user.initials }}</span><span>{{ request.user.full_name }}</span></span>
       </div>
     </header>
