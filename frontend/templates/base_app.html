@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load w2w %}
+{% block body %}
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-top">{% include 'partials/logo.html' %}<button class="close-menu" type="button" data-menu-close aria-label="Close menu">{% icon 'x' 22 %}</button></div>
+    <div class="role-label"><span>{{ role_label }} workspace</span></div>
+    <nav>
+      {% for key, label, ic, url in nav_items %}
+      <a href="{% url url %}" class="{% if active == key %}active{% endif %}">{% icon ic 19 %}<span>{{ label }}</span>
+        {% if request.user.role == 'COLLECTION_HUB' %}{% if key == 'requests' and nav_pending_requests %}<b>{{ nav_pending_requests }}</b>{% endif %}{% if key == 'collectors' and nav_pending_collectors %}<b>{{ nav_pending_collectors }}</b>{% endif %}{% endif %}</a>
+      {% endfor %}
+    </nav>
+    <div class="side-foot">
+      <div class="mini-user"><div class="avatar">{{ request.user.initials }}</div><span><strong>{{ request.user.full_name }}</strong><small>{{ role_label }}</small></span></div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="logout" type="submit">{% icon 'log-out' 18 %} Log out</button></form>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" data-menu-close></div>
+  <div class="app-main">
+    <header class="app-header">
+      <button class="menu-button" type="button" data-menu-open aria-label="Open menu">{% icon 'menu' 22 %}</button>
+      <div><span class="location">{% icon 'map-pin' 15 %} Pune, Maharashtra</span></div>
+      <div class="header-actions">
+        <span class="profile-button"><span class="avatar">{{ request.user.initials }}</span><span>{{ request.user.full_name }}</span></span>
+      </div>
+    </header>
+    <main class="page-content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+{% block modals %}{% endblock %}
+{% endblock %}

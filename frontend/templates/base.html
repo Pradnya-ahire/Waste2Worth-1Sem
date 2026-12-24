@@ -1,0 +1,20 @@
+{% load static w2w %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Waste2Worth{% endblock %} · Waste2Worth</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+{% block body %}{% endblock %}
+{% if messages %}
+<div class="toast-stack" role="status">
+  {% for m in messages %}
+  <div class="toast {{ m.tags }}"><span>{% if m.tags == 'success' %}{% icon 'circle-check-big' 19 %}{% elif m.tags == 'error' %}{% icon 'circle-x' 19 %}{% else %}{% icon 'clock-3' 19 %}{% endif %}{{ m }}</span><button type="button" aria-label="Close">{% icon 'x' 18 %}</button></div>
+  {% endfor %}
+</div>
+{% endif %}
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
