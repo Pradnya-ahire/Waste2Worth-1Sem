@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load w2w %}
+{% block title %}Create account{% endblock %}
+{% block body %}
+<div class="auth-page">
+  {% include 'partials/logo.html' %}
+  <div class="auth-card wide">
+    <a class="back-link" href="{% url 'landing' %}">{% icon 'arrow-left' 17 %} Back to home</a>
+    <span class="eyebrow">Join the network</span>
+    <h1>Create your account</h1>
+    <p>Choose how you’ll help turn waste into worth.</p>
+    <div class="role-switch three">
+      <a href="?role=customer" class="{% if role == 'customer' %}active{% endif %}">{% icon 'house' 19 %}<span>Customer</span></a>
+      <a href="?role=collector" class="{% if role == 'collector' %}active{% endif %}">{% icon 'truck' 19 %}<span>Collector</span></a>
+      <a href="?role=hub" class="{% if role == 'hub' %}active{% endif %}">{% icon 'building-2' 19 %}<span>Hub Manager</span></a>
+    </div>
+    {% if role == 'collector' %}<div class="notice">{% icon 'clock-3' 18 %} Collector accounts need approval from the hub you select before you can log in.</div>
+    {% elif role == 'hub' %}<div class="notice">{% icon 'clock-3' 18 %} Hub registrations are reviewed and approved by the Admin before you can log in.</div>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}<input type="hidden" name="role" value="{{ role }}">
+      {% for e in form.non_field_errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+      <div class="form-grid">{% for field in form %}{% include 'partials/field.html' %}{% endfor %}</div>
+      {% if role == 'collector' and not form.hub.field.queryset.exists %}<span class="form-error">No approved hubs are available yet, so collectors cannot register right now.</span>{% endif %}
+      <button class="btn btn-primary full" type="submit">Create account {% icon 'arrow-right' 18 %}</button>
+      <p class="auth-foot">Already registered? <a href="{% url 'login' %}">Log in</a></p>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load w2w %}
+{% block title %}Log in{% endblock %}
+{% block body %}
+<div class="auth-page">
+  {% include 'partials/logo.html' %}
+  <div class="auth-card">
+    <a class="back-link" href="{% url 'landing' %}">{% icon 'arrow-left' 17 %} Back to home</a>
+    <span class="eyebrow">Welcome back</span>
+    <h1>Log in to Waste2Worth</h1>
+    <p>Enter your email and password. You’ll be taken to the dashboard for your role.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if DEMO_MODE %}
+      <div class="demo-hint">Demo accounts — tap to fill</div>
+      <div class="role-switch">
+        <button type="button" data-demo-email="rhea@waste2worth.in" data-demo-password="Demo@1234">{% icon 'house' 19 %}<span>Customer</span></button>
+        <button type="button" data-demo-email="rohan@waste2worth.in" data-demo-password="Demo@1234">{% icon 'truck' 19 %}<span>Collector</span></button>
+        <button type="button" data-demo-email="kothrud@waste2worth.in" data-demo-password="Demo@1234">{% icon 'building-2' 19 %}<span>Hub Manager</span></button>
+        <button type="button" data-demo-email="admin@waste2worth.in" data-demo-password="Admin@123">{% icon 'shield-check' 19 %}<span>Admin</span></button>
+      </div>
+      {% else %}<div style="height:22px"></div>{% endif %}
+      {% for e in form.non_field_errors %}<span class="form-error">{{ e }}</span>{% endfor %}
+      {% include 'partials/field.html' with field=form.email %}
+      {% include 'partials/field.html' with field=form.password %}
+      <div class="form-row between" style="margin-top:-6px"><span></span><a class="text-link" href="{% url 'password_reset' %}">Forgot password?</a></div>
+      <button class="btn btn-primary full" type="submit">Log in {% icon 'arrow-right' 18 %}</button>
+      <p class="auth-foot">New here? <a href="{% url 'register' %}">Create an account</a></p>
+    </form>
+  </div>
+</div>
+{% endblock %}
