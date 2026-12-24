@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% load w2w %}
+{% block title %}Awaiting approval{% endblock %}
+{% block body %}
+<div class="auth-page">
+  {% include 'partials/logo.html' %}
+  <div class="auth-card centered">
+    <div class="success-icon">{% icon 'clock-3' 30 %}</div>
+    <span class="eyebrow">Registration received</span>
+    <h1>We’re reviewing your details</h1>
+    <p>{{ text }}</p>
+    <div class="review-box"><span>Status</span><span class="badge badge-pending">PENDING</span></div>
+    <div class="review-box"><span>Waiting for</span><span>{{ title }}</span></div>
+    <a class="btn btn-outline" href="{% url 'landing' %}">Back to home</a>
+  </div>
+</div>
+{% endblock %}
