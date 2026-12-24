@@ -30,8 +30,6 @@ svg.icon { flex: none; vertical-align: middle; }
 .public-nav { height: 76px; max-width: 1240px; margin: auto; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; }
 .public-nav nav { display: flex; align-items: center; gap: 28px; font-size: 14px; font-weight: 600; }
 .public-nav nav > a:not(.btn) { min-height: 44px; display: inline-flex; align-items: center; }
-.language-select { min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; color: var(--green); border: 1px solid var(--line); border-radius: 11px; background: white; }
-.language-select select { min-width: 68px; outline: none; border: 0; color: var(--dark); background: transparent; font-size: 12px; font-weight: 700; cursor: pointer; }
 
 .hero { min-height: 610px; max-width: 1240px; margin: auto; padding: 70px 28px 85px; display: grid; grid-template-columns: 1.08fr .92fr; align-items: center; gap: 70px; }
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #b7e4c2; border-radius: 99px; color: var(--green); background: white; font-size: 13px; font-weight: 700; }
@@ -86,7 +84,6 @@ footer.site-footer p { flex: 1; }
 /* auth */
 .auth-page { min-height: 100vh; padding: 28px; display: grid; place-items: center; position: relative; background: radial-gradient(circle at top, #dcfce7, #f0fdf4 42%); }
 .auth-page > .logo { position: absolute; left: 38px; top: 27px; }
-.auth-page > .language-select { position: absolute; right: 38px; top: 27px; }
 .auth-card { width: min(100%, 480px); padding: 36px; border: 1px solid var(--line); border-radius: 20px; background: white; box-shadow: 0 22px 65px #14532d12; }
 .auth-card.wide { width: min(100%, 720px); }
 .auth-card.centered { text-align: center; }
@@ -409,8 +406,6 @@ td small { display: block; margin-top: 3px; color: #8ba095; font-size: 11px; }
   .public-nav { height: 68px; padding: 0 18px; }
   .public-nav nav > a:not(.btn) { display: none; }
   .public-nav nav { gap: 8px; }
-  .public-nav .language-select { padding: 0 7px; }
-  .public-nav .language-select svg { display: none; }
   .hero { min-height: auto; padding: 55px 20px 65px; grid-template-columns: 1fr; }
   .hero h1 { font-size: 49px; letter-spacing: -3px; }
   .hero-copy > p { font-size: 16px; }
@@ -423,7 +418,6 @@ td small { display: block; margin-top: 3px; color: #8ba095; font-size: 11px; }
   footer.site-footer p { order: 3; flex-basis: 100%; }
   .auth-page { padding: 85px 14px 20px; align-items: start; }
   .auth-page > .logo { top: 17px; left: 18px; }
-  .auth-page > .language-select { top: 14px; right: 18px; }
   .auth-card { padding: 25px 20px; }
   .role-switch { grid-template-columns: repeat(2, 1fr); }
   .role-switch.three { grid-template-columns: repeat(3, 1fr); }
@@ -437,8 +431,6 @@ td small { display: block; margin-top: 3px; color: #8ba095; font-size: 11px; }
   .app-header { height: 62px; padding: 0 16px; }
   .menu-button { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 11px; background: white; }
   .location { display: none; }
-  .app-header .language-select { padding: 0 7px; }
-  .app-header .language-select svg { display: none; }
   .profile-button span { display: none; }
   .profile-button { padding: 3px 4px; }
   .page-content { padding: 25px 15px 50px; }
