@@ -1,0 +1,19 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}Collector dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Collector dashboard</span><h1>Hello, {{ first_name }}</h1><p>{% if hub %}{{ hub.hub_name }} · {% endif %}You have {{ pending_count }} pickup{{ pending_count|pluralize }} to complete.</p></div>
+  <form method="post" action="{% url 'collector_availability' %}">{% csrf_token %}<button type="submit" class="availability {% if me.is_available %}on{% endif %}"><span><small>Availability</small><strong>{% if me.is_available %}Available{% else %}Unavailable{% endif %}</strong></span><i></i></button></form></div>
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-top"><span>Pending pickups</span><i>{% icon 'route' 20 %}</i></div><strong>{{ pending_count }}</strong><small>{% if nxt %}Next at {{ nxt.preferred_datetime|date:"j M, g:i A" }}{% else %}Nothing assigned{% endif %}</small></div>
+  <div class="stat-card"><div class="stat-top"><span>Collected this month</span><i>{% icon 'package-check' 20 %}</i></div><strong>{{ kg|floatformat:"-1" }} kg</strong><small>Across {{ done_count }} pickup{{ done_count|pluralize }}</small></div>
+  <div class="stat-card"><div class="stat-top"><span>Cash paid this month</span><i>{% icon 'indian-rupee' 20 %}</i></div><strong>{{ cash|inr }}</strong><small>{{ pay_count }} payment{{ pay_count|pluralize }}</small></div>
+</div>
+{% if not me.is_available %}<div class="notice warn">{% icon 'clock-3' 18 %} You are marked unavailable, so you won’t receive new pickups.</div>{% endif %}
+{% if nxt %}
+<div class="card next-pickup"><div class="next-top"><span><i>Next</i><small>{{ nxt.preferred_datetime|date:"g:i A, j M" }}</small></span><span class="badge badge-{{ nxt.status_class }}">{{ nxt.status_text }}</span></div>
+  <h2>{{ nxt.customer.user.full_name }}</h2><p>{% icon 'map-pin' 17 %} {{ nxt.pickup_address }}</p>
+  <div class="pickup-meta"><span><small>Material</small><strong>{{ nxt.material_names }}</strong></span><span><small>Approx. quantity</small><strong>{{ nxt.approx_total|floatformat:"-2" }} kg</strong></span><span><small>Request type</small><strong>{{ nxt.type_label }}</strong></span></div>
+  <a class="btn btn-primary" href="{% url 'collector_pickup_detail' nxt.pk %}">View pickup {% icon 'arrow-right' 17 %}</a></div>
+{% else %}<div class="card empty">No pickups assigned right now. New requests approved by your hub will appear here.</div>{% endif %}
+{% endblock %}
