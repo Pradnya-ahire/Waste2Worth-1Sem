@@ -1,0 +1,26 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}Materials &amp; rates{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Pricing</span><h1>Materials &amp; rates</h1><p>Control market reference rates and the company buying rates shared by every hub.</p></div>
+  <button class="btn btn-primary" type="button" data-modal="material-modal" data-action="{% url 'admin_material_add' %}" data-title="Add material">{% icon 'plus' 18 %} Add material</button></div>
+<div class="rate-table card"><table><thead><tr><th>Material</th><th>Market rate</th><th>Company buying rate</th><th>Effective from</th><th>Actions</th></tr></thead><tbody>
+{% for m in materials %}<tr><td><div class="cell-flex"><span class="material-icon small">{{ m.code }}</span><span><strong>{{ m.material_name }}</strong>{% if m.description %}<small>{{ m.description }}</small>{% endif %}</span></div></td>
+<td>₹{{ m.cur.market_rate|floatformat:"-2" }}/kg</td><td><b>₹{{ m.cur.company_buying_rate|floatformat:"-2" }}/kg</b></td><td>{{ m.cur.effective_from|date:"j M Y" }}</td>
+<td><div class="compact-actions">
+  <button class="icon-btn" type="button" aria-label="Edit" data-modal="material-modal" data-action="{% url 'admin_material_edit' m.pk %}" data-title="Edit {{ m.material_name }}" data-f-material-name="{{ m.material_name }}" data-f-description="{{ m.description|default:'' }}" data-f-market-rate="{{ m.cur.market_rate|stringformat:'s' }}" data-f-buying-rate="{{ m.cur.company_buying_rate|stringformat:'s' }}">{% icon 'pencil' 17 %}</button>
+  <form method="post" action="{% url 'admin_material_delete' m.pk %}" data-confirm="Remove {{ m.material_name }}?">{% csrf_token %}<button class="icon-btn reject" type="submit" aria-label="Remove" {% if m.in_use %}title="Used in requests — cannot be removed"{% endif %}>{% icon 'trash-2' 17 %}</button></form></div></td></tr>
+{% empty %}<tr><td colspan="5" class="empty">No materials yet. Add the first one.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+{% block modals %}
+<div class="modal-backdrop" id="material-modal"><div class="modal"><form method="post" action="">{% csrf_token %}
+  <div class="modal-head"><div><span class="eyebrow">Waste2Worth action</span><h3 data-modal-title>Material details</h3></div><button type="button" data-modal-close aria-label="Close">{% icon 'x' 21 %}</button></div>
+  <div class="modal-body"><div class="form-grid">
+    <label class="field span-all"><span>Material name</span><input name="material_name" required maxlength="100" placeholder="e.g. Copper"></label>
+    <label class="field span-all"><span>Description</span><input name="description" placeholder="Optional"></label>
+    <label class="field"><span>Market rate (₹/kg)</span><input name="market_rate" type="number" min="0" step="0.01" required placeholder="0.00"></label>
+    <label class="field"><span>Company buying rate (₹/kg)</span><input name="buying_rate" type="number" min="0" step="0.01" required placeholder="0.00"></label>
+  </div><p class="helper">Changing a rate applies from today; previous rates are kept as history. Requests already collected keep the rate that was applied.</p></div>
+  <div class="modal-actions"><button type="button" class="btn btn-outline" data-modal-close>Cancel</button><button class="btn btn-primary" type="submit">Save material</button></div>
+</form></div></div>
+{% endblock %}
