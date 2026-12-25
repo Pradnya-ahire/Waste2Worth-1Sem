@@ -1,0 +1,17 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}Hub requests{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Network growth</span><h1>Hub requests</h1><p>Verify and onboard recycling partners.</p></div></div>
+<div class="hub-request-list mb">
+{% for h in pending %}<div class="card hub-request"><div class="building-icon">{% icon 'building-2' 24 %}</div>
+  <div><h3>{{ h.hub_name }}</h3><p>{% icon 'map-pin' 15 %} {{ h.address }}, {{ h.area }} · {{ h.pin_code }}</p><small>Manager: {{ h.user.full_name }} · {{ h.user.phone }} · {{ h.user.email }} · Registered {{ h.registered_at|date:"j M Y" }}</small></div>
+  <div><form method="post" action="{% url 'admin_respond_hub' h.pk %}">{% csrf_token %}<input type="hidden" name="decision" value="approve"><button class="btn btn-primary" type="submit">Approve</button></form>
+  <form method="post" action="{% url 'admin_respond_hub' h.pk %}" data-confirm="Reject this hub registration?">{% csrf_token %}<input type="hidden" name="decision" value="reject"><button class="btn btn-danger" type="submit">Reject</button></form></div></div>
+{% empty %}<div class="card empty">No pending hub registrations.</div>{% endfor %}
+</div>
+<h3 style="margin-bottom:12px">All other hubs</h3>
+<div class="table-wrap stack-mobile boxed"><table><thead><tr><th>Hub</th><th>Area</th><th>Manager</th><th>Status</th></tr></thead><tbody>
+{% for h in others %}<tr><td data-label="Hub"><strong>HUB-{{ h.hub_id|stringformat:"03d" }} · {{ h.hub_name }}</strong><small>{{ h.address }}</small></td><td data-label="Area">{{ h.area }} · {{ h.pin_code }}</td><td data-label="Manager">{{ h.user.full_name }}<small>{{ h.user.email }}</small></td><td data-label="Status"><span class="badge badge-{{ h.approval_status|lower }}">{{ h.approval_status }}</span></td></tr>
+{% empty %}<tr><td colspan="4" class="empty">No other hubs.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
