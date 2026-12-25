@@ -1,0 +1,67 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}New request{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">New pickup</span><h1>Sell or donate your scrap</h1><p>Tell us what you have and we’ll handle the rest.</p></div></div>
+<div class="stepper">
+  <button type="button" class="active" data-step-btn="1"><i>1</i><span>Location</span></button>
+  <button type="button" data-step-btn="2"><i>2</i><span>Materials</span></button>
+  <button type="button" data-step-btn="3"><i>3</i><span>Schedule</span></button>
+  <button type="button" data-step-btn="4"><i>4</i><span>Review</span></button>
+</div>
+<form id="request-form" method="post" enctype="multipart/form-data" class="form-card card" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="hub" id="hub-input"><input type="hidden" name="request_type" id="type-input" value="SELL">
+
+  <div class="step-panel" data-step="1">
+    <h3>Where should we pick up?</h3>
+    <div class="search-line">
+      <label class="field"><span>Area or PIN code</span><input id="pin" name="pin" placeholder="411038 or Kothrud" autocomplete="off"></label>
+      <button type="button" class="btn btn-outline" id="btn-find" style="margin-top:19px">{% icon 'search' 18 %} Find hubs</button>
+    </div>
+    <div class="field"><span>Select your preferred collection hub</span></div>
+    <div class="hub-results" id="hub-results"></div>
+    <div class="field"><span>Pickup type</span>
+      <div class="choice-row"><button type="button" class="choice active" data-type="SELL">{% icon 'circle-dollar-sign' 19 %}Sell</button><button type="button" class="choice" data-type="DONATE">{% icon 'gift' 19 %}Donate</button></div></div>
+    <p class="helper">Sell: you’re paid in cash by the collector using today’s buying rates. Donate: no payment is involved.</p>
+  </div>
+
+  <div class="step-panel hidden" data-step="2">
+    <h3>Add your materials</h3>
+    <div id="items"></div>
+    <button type="button" class="btn btn-outline" id="btn-add-item">{% icon 'plus' 18 %} Add another item</button>
+    <p class="helper">Upload one clear photo for each material. Quantity is approximate — the collector records the actual weight at pickup.</p>
+  </div>
+
+  <div class="step-panel hidden" data-step="3">
+    <h3>Schedule pickup</h3>
+    <div class="form-grid">
+      <label class="field span-all"><span>Pickup address</span><input id="address" name="pickup_address" value="{{ initial.address }}" placeholder="Flat 4B, Ideal Colony, Kothrud" maxlength="255"></label>
+      <label class="field"><span>Preferred date</span><input id="date" name="pickup_date" type="date" min="{{ today }}"></label>
+      <label class="field"><span>Preferred time</span><select id="slot" name="slot"><option value="">Choose a time slot</option>{% for h, l in slots %}<option value="{{ h }}">{{ l }}</option>{% endfor %}</select></label>
+    </div>
+  </div>
+
+  <div class="step-panel hidden" data-step="4">
+    <h3>Review request</h3>
+    <div class="review-grid">
+      <span><small>Pickup from</small><strong id="rv-from"></strong></span>
+      <span><small>Hub</small><strong id="rv-hub"></strong></span>
+      <span><small>Request type</small><strong id="rv-type"></strong></span>
+      <span><small>Preferred time</small><strong id="rv-when"></strong></span>
+      <span><small>Items</small><strong id="rv-items"></strong></span>
+      <span><small>Estimated value</small><strong class="big-green" id="rv-est"></strong></span>
+    </div>
+    <div class="notice" id="rv-note">{% icon 'circle-dollar-sign' 19 %} Estimated value is for Sell requests only. The final amount uses the actual weight recorded at pickup.</div>
+  </div>
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-outline hidden" id="btn-back">Back</button>
+    <button type="button" class="btn btn-primary" id="btn-next">Continue {% icon 'arrow-right' 17 %}</button>
+    <button type="submit" class="btn btn-primary hidden" id="btn-submit">Confirm request {% icon 'arrow-right' 17 %}</button>
+  </div>
+</form>
+<div hidden id="icon-building">{% icon 'building-2' 20 %}</div><div hidden id="icon-check">{% icon 'check' 14 %}</div>
+<div hidden id="icon-plus">{% icon 'plus' 17 %}</div><div hidden id="icon-x">{% icon 'trash-2' 18 %}</div>
+{{ wizard|json_script:"wizard-data" }}
+{% endblock %}

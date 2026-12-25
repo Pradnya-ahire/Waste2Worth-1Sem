@@ -1,0 +1,14 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}Market rates{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Pune market</span><h1>Today’s scrap rates</h1><p>Transparent prices, set by the platform and shared across all hubs.</p></div></div>
+<div class="notice">{% icon 'clock-3' 19 %} {% if latest %}Latest rate update: {{ latest|date:"j M Y" }}. {% endif %}Final value is based on the verified weight.</div>
+<div class="rate-table card">
+  <table><thead><tr><th>Material</th><th>Market rate</th><th>Our buying rate</th><th>Unit</th></tr></thead><tbody>
+  {% for m in materials %}<tr><td><div class="cell-flex"><span class="material-icon small">{{ m.code }}</span><strong>{{ m.material_name }}</strong></div></td><td>₹{{ m.rate.market_rate|floatformat:"-2" }}</td><td><b>₹{{ m.rate.company_buying_rate|floatformat:"-2" }}</b></td><td>per kg</td></tr>
+  {% empty %}<tr><td colspan="4" class="empty">No materials available yet.</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+<div class="form-actions" style="justify-content:flex-start"><a class="btn btn-primary" href="{% url 'customer_new_request' %}">{% icon 'plus' 18 %} Request a pickup</a></div>
+{% endblock %}
