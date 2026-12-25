@@ -29,7 +29,7 @@ class BaseRegisterForm(forms.Form):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         _ph(self.fields["full_name"], "Your full name")
-        _ph(self.fields["phone"], "9876543210", inputmode="tel")
+        _ph(self.fields["phone"], "Enter 10 digit phone number", inputmode="tel")
         _ph(self.fields["email"], "you@email.com")
         _ph(self.fields["password"], "Minimum 8 characters", autocomplete="new-password")
 
@@ -65,7 +65,7 @@ class CustomerRegisterForm(BaseRegisterForm):
         super().__init__(*a, **kw)
         _ph(self.fields["address"], "House no., street")
         _ph(self.fields["city"], "Pune")
-        _ph(self.fields["pin_code"], "411038", inputmode="numeric", maxlength="6")
+        _ph(self.fields["pin_code"], "eg. 411038", inputmode="numeric", maxlength="6")
 
     def clean_pin_code(self):
         return _pin(self.cleaned_data["pin_code"])
@@ -100,7 +100,7 @@ class HubRegisterForm(BaseRegisterForm):
         _ph(self.fields["hub_name"], "Your recycling hub")
         _ph(self.fields["area"], "Kothrud")
         _ph(self.fields["address"], "Full hub address")
-        _ph(self.fields["pin_code"], "411038", inputmode="numeric", maxlength="6")
+        _ph(self.fields["pin_code"], "eg. 411038", inputmode="numeric", maxlength="6")
 
     def clean_pin_code(self):
         return _pin(self.cleaned_data["pin_code"])
