@@ -1,0 +1,34 @@
+name: CI
+
+# Runs the checks and the automated tests on every push and pull request.
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      DB_ENGINE: sqlite
+      DEBUG: "1"
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install packages
+        run: pip install -r requirements.txt
+
+      - name: Check the Django project
+        run: python backend/manage.py check
+
+      - name: Check that migrations are up to date
+        run: python backend/manage.py makemigrations --check --dry-run
+
+      - name: Run the automated tests
+        run: python backend/manage.py test core
