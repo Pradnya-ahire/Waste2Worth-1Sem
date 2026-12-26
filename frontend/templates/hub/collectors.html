@@ -1,0 +1,24 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}Collectors{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Your team</span><h1>Collectors</h1><p>Manage availability and hub association requests.</p></div></div>
+{% if pending %}
+<h3 style="margin-bottom:12px">Association requests</h3>
+<div class="collector-grid mb">
+{% for a in pending %}<div class="collector-person card"><div class="avatar">{{ a.collector.user.initials }}</div><div><strong>{{ a.collector.user.full_name }}</strong><small>{{ a.collector.vehicle_no }} · {{ a.collector.user.phone }}</small></div><span class="badge badge-pending">PENDING</span>
+  <div class="compact-actions">
+    <form method="post" action="{% url 'hub_respond_collector' a.pk %}">{% csrf_token %}<input type="hidden" name="decision" value="approve"><button class="btn btn-primary" type="submit">Approve</button></form>
+    <form method="post" action="{% url 'hub_respond_collector' a.pk %}" data-confirm="Reject this collector?">{% csrf_token %}<input type="hidden" name="decision" value="reject"><button class="btn btn-danger" type="submit">Reject</button></form>
+  </div></div>{% endfor %}
+</div>{% endif %}
+<h3 style="margin-bottom:12px">Associated collectors</h3>
+<div class="collector-grid">
+{% for c in team %}<div class="collector-person card"><div class="avatar">{{ c.user.initials }}</div><div><strong>{{ c.user.full_name }}</strong><small>{{ c.vehicle_no }} · {{ c.user.phone }}</small></div>
+  <span class="badge badge-{{ c.availability_status|lower }}">{{ c.availability_status }}</span>
+  <div class="stat-line"><small>Pickups this month</small><b>{{ c.pickups_month }}</b></div>
+  <div class="stat-line" style="border:0;padding-top:0"><small>Active now</small><b>{{ c.active_now }}</b></div>
+  <div class="compact-actions"><form method="post" action="{% url 'hub_toggle_availability' c.pk %}">{% csrf_token %}<button class="btn btn-outline" type="submit">Mark {% if c.is_available %}unavailable{% else %}available{% endif %}</button></form></div></div>
+{% empty %}<div class="card empty" style="grid-column:1/-1">No approved collectors yet. Collectors who choose your hub at registration will appear above for approval.</div>{% endfor %}
+</div>
+{% endblock %}

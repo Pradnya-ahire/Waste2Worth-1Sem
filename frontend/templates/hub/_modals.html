@@ -1,0 +1,20 @@
+{% load w2w %}
+<div class="modal-backdrop" id="reject-modal"><div class="modal"><form method="post" action="">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <div class="modal-head"><div><span class="eyebrow">Waste2Worth action</span><h3 data-modal-title>Reject this request?</h3></div><button type="button" data-modal-close aria-label="Close">{% icon 'x' 21 %}</button></div>
+  <div class="modal-body">
+    <label class="field"><span>Reason for rejection</span><select name="reason"><option>Outside service area</option><option>Capacity unavailable</option><option>Invalid details</option><option>Other</option></select></label>
+    <label class="field"><span>Note (optional)</span><input name="note" maxlength="150" placeholder="Add a short note for the customer"></label>
+  </div>
+  <div class="modal-actions"><button type="button" class="btn btn-outline" data-modal-close>Cancel</button><button class="btn btn-danger" type="submit">Reject request</button></div>
+</form></div></div>
+<div class="modal-backdrop" id="reassign-modal"><div class="modal"><form method="post" action="">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <div class="modal-head"><div><span class="eyebrow">Waste2Worth action</span><h3 data-modal-title>Reassign collector</h3></div><button type="button" data-modal-close aria-label="Close">{% icon 'x' 21 %}</button></div>
+  <div class="modal-body">
+    <label class="field"><span>Select collector</span><select name="collector"><option value="auto">Next in Round-Robin (automatic)</option>{% for c in collectors %}<option value="{{ c.pk }}">{{ c.user.full_name }} — Available</option>{% endfor %}</select></label>
+    <label class="field"><span>Reason</span><input name="note" maxlength="150" placeholder="Optional note"></label>
+    {% if not collectors %}<div class="notice warn">No collectors are available right now.</div>{% endif %}
+  </div>
+  <div class="modal-actions"><button type="button" class="btn btn-outline" data-modal-close>Cancel</button><button class="btn btn-primary" type="submit" {% if not collectors %}disabled{% endif %}>Confirm reassignment</button></div>
+</form></div></div>

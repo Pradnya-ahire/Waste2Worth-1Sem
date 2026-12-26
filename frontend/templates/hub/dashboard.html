@@ -1,0 +1,22 @@
+{% extends 'base_app.html' %}
+{% load w2w %}
+{% block title %}Hub dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="eyebrow">Hub dashboard</span><h1>{{ hub.hub_name }}</h1><p>An overview of today’s operations.</p></div></div>
+<div class="stats-grid four">
+  <div class="stat-card"><div class="stat-top"><span>Pending requests</span><i>{% icon 'clipboard-check' 20 %}</i></div><strong>{{ pending }}</strong><small>Needs your review</small></div>
+  <div class="stat-card"><div class="stat-top"><span>Today’s pickups</span><i>{% icon 'truck' 20 %}</i></div><strong>{{ todays }}</strong><small>{{ done_today }} completed</small></div>
+  <div class="stat-card"><div class="stat-top"><span>Available collectors</span><i>{% icon 'user-check' 20 %}</i></div><strong>{{ avail }}</strong><small>Of {{ total_collectors }} associated</small></div>
+  <div class="stat-card"><div class="stat-top"><span>Inventory</span><i>{% icon 'box' 20 %}</i></div><strong>{{ inventory|floatformat:"-1" }} kg</strong><small>Across all materials</small></div>
+</div>
+<div class="dashboard-grid">
+  <div class="card span-2"><div class="card-head"><div><h3>Operations</h3><p>Pickup status across your hub</p></div></div>
+    <div class="operation-bars">{% for l, n, w in bars %}<div><span>{{ l }}</span><div><i style="width: {{ w }}%"></i></div><strong>{{ n }}</strong></div>{% endfor %}</div></div>
+  <div class="card action-list"><h3>Needs attention</h3>
+    <a href="{% url 'hub_requests' %}"><span>{% icon 'clipboard-check' 18 %}{{ pending }} request{{ pending|pluralize }} to review</span>{% icon 'arrow-right' 16 %}</a>
+    <a href="{% url 'hub_collectors' %}"><span>{% icon 'users' 18 %}{{ pending_collectors }} collector request{{ pending_collectors|pluralize }}</span>{% icon 'arrow-right' 16 %}</a>
+    <a href="{% url 'hub_assignments' %}"><span>{% icon 'route' 18 %}{{ unassigned }} waiting for a collector</span>{% icon 'arrow-right' 16 %}</a>
+    <a href="{% url 'hub_verify' %}"><span>{% icon 'package-check' 18 %}{{ to_verify }} weight{{ to_verify|pluralize }} to verify</span>{% icon 'arrow-right' 16 %}</a>
+  </div>
+</div>
+{% endblock %}
