@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from ..decorators import role_required
 from ..models import (
     ApprovalStatus, AssignmentStatus, AvailabilityStatus, CollectorAssignment, Payment, PaymentStatus, RequestItem,
-    RequestStatus, Role,
+    RequestStatus, RequestStatusLog, Role,
 )
 from .. import services
 from . import shared
@@ -114,9 +114,14 @@ def collected(request, pk):
 
 @role_required(Role.SCRAP_COLLECTOR)
 @require_POST
-def submit_to_hub(request, pk):
+def mark_done(request, pk):
+    """Step 1: the 'Payment completed' (Sell) or 'Done' (Donation) button.
+    Records the weights and the cash payment. This finishes the customer's request."""
     req = _my_active(request, pk, RequestStatus.COLLECTED)
     if req is None:
+        return redirect("collector_pickup_detail", pk=pk)
+    if req.collection_settled:
+        messages.info(request, "This is already done. You can now submit it to the hub.")
         return redirect("collector_pickup_detail", pk=pk)
     weights = {}
     for item in req.items.select_related("material"):
@@ -128,12 +133,23 @@ def submit_to_hub(request, pk):
             messages.error(request, f"Enter the actual weight (kg) for {item.material.material_name}.")
             return redirect("collector_pickup_detail", pk=pk)
         weights[item.pk] = w
-    cash_paid = bool(request.POST.get("cash_paid"))
-    if req.is_sell and not cash_paid:
-        messages.error(request, "Please confirm that you paid the customer in cash (Payment Completed) before submitting.")
-        return redirect("collector_pickup_detail", pk=pk)
-    total = services.record_collection(req, weights, request.user.collector, cash_paid)
+    total = services.record_collection(req, weights, request.user.collector, cash_paid=req.is_sell)
     remark = f"Weights recorded; cash payment of ₹{total:,.2f} completed" if req.is_sell else "Weights recorded (donation — no payment)"
-    services.set_status(req, RequestStatus.SUBMITTED_TO_HUB, remark)
+    RequestStatusLog.objects.create(request=req, old_status=RequestStatus.COLLECTED, new_status=RequestStatus.COLLECTED, remarks=remark)
+    messages.success(request, ("Payment completed. " if req.is_sell else "Done. ") + "The customer's request is finished. Now submit the scrap to the hub.")
+    return redirect("collector_pickup_detail", pk=pk)
+
+
+@role_required(Role.SCRAP_COLLECTOR)
+@require_POST
+def submit_to_hub(request, pk):
+    """Step 2: hand the scrap over to the hub. Only the collector and the hub see this step."""
+    req = _my_active(request, pk, RequestStatus.COLLECTED)
+    if req is None:
+        return redirect("collector_pickup_detail", pk=pk)
+    if not req.collection_settled:
+        messages.error(request, "Tap Payment completed first." if req.is_sell else "Enter the weights and tap Done first.")
+        return redirect("collector_pickup_detail", pk=pk)
+    services.set_status(req, RequestStatus.SUBMITTED_TO_HUB, "Submitted to the hub for verification")
     messages.success(request, "Scrap submitted to the hub. The hub will verify and complete the request.")
     return redirect("collector_pickups")
