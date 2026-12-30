@@ -4,7 +4,7 @@
 {% block content %}
 <a class="back-link" href="{% url back_url %}">{% icon 'arrow-left' 17 %} {{ back_label }}</a>
 <div class="page-head"><div><span class="eyebrow">Request detail</span><h1>{{ req.display_id }}</h1><p>Created {{ req.created_at|date:"j F Y, g:i A" }} · {{ req.type_label }} request</p></div>
-  <span class="badge badge-{{ req.status_class }}">{{ req.status_text }}</span></div>
+  <span class="badge badge-{{ shown_class }}">{{ shown_text }}</span></div>
 
 <div class="detail-grid">
   <div class="stack">
@@ -38,9 +38,9 @@
       {% elif req.request_status == 'ON_THE_WAY' %}
         <p class="helper">Once you have the scrap with you, mark it as collected.</p>
         <form method="post" action="{% url 'collector_collected' req.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% icon 'package-check' 18 %} Mark collected</button></form>
-      {% elif req.request_status == 'COLLECTED' %}
-        <div class="step-banner">{% icon 'clipboard-check' 18 %} Enter the actual weight of each item{% if req.is_sell %}, pay the customer in cash,{% endif %} then submit to the hub.</div>
-        <form class="collect-form" method="post" action="{% url 'collector_submit' req.pk %}" data-sell="{% if req.is_sell %}1{% else %}0{% endif %}">
+      {% elif req.request_status == 'COLLECTED' and not req.collection_settled %}
+        <div class="step-banner">{% icon 'clipboard-check' 18 %} Enter the actual weight of each item{% if req.is_sell %}, pay the customer in cash, then tap Payment completed.{% else %}, then tap Done.{% endif %}</div>
+        <form class="collect-form" method="post" action="{% url 'collector_done' req.pk %}" data-sell="{% if req.is_sell %}1{% else %}0{% endif %}">
           {% csrf_token %}
           {% for it in items %}
           <div class="weight-line"><span><strong>{{ it.material.material_name }}</strong><small>Approx. {{ it.approx_quantity|floatformat:"-2" }} kg{% if req.is_sell %} · ₹{{ it.rate_now|floatformat:"-2" }}/kg{% endif %}</small></span>
@@ -48,11 +48,14 @@
           {% endfor %}
           {% if req.is_sell %}
           <div class="calculation"><span>Final selling amount</span><strong id="calc-total">₹0.00</strong></div>
-          <label class="check"><input type="checkbox" name="cash_paid" value="1"> I paid the customer this amount in cash — mark Payment Completed</label>
           {% else %}<div class="notice">{% icon 'gift' 18 %} Donation — no payment is needed.</div>{% endif %}
-          <p class="helper">Submitting records the weights{% if req.is_sell %}, the payment{% endif %} and sends the scrap to the hub for verification.</p>
-          <button class="btn btn-primary" type="submit" style="margin-top:12px">{% icon 'package-check' 18 %} Submit to hub</button>
+          <p class="helper">{% if req.is_sell %}Tap the button only after you have paid the customer this amount in cash. {% endif %}This finishes the customer’s request. After that you submit the scrap to the hub.</p>
+          <button class="btn btn-primary" type="submit" style="margin-top:12px"{% if req.is_sell %} onclick="return confirm('Have you paid the customer this amount in cash?')"{% endif %}>{% icon 'circle-check-big' 18 %} {% if req.is_sell %}Payment completed{% else %}Done{% endif %}</button>
         </form>
+      {% elif req.request_status == 'COLLECTED' %}
+        <div class="notice">{% icon 'circle-check-big' 18 %} {% if req.is_sell %}Payment completed — {{ req.payment.amount|inr }} paid in cash.{% else %}Done — the weights are recorded.{% endif %} The customer’s request is finished.</div>
+        <p class="helper" style="margin-top:12px">Now take the scrap to the hub and submit it for verification.</p>
+        <form method="post" action="{% url 'collector_submit' req.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit" style="margin-top:12px">{% icon 'package-check' 18 %} Submit to hub</button></form>
       {% else %}<div class="notice">{% icon 'circle-check-big' 18 %} Submitted to the hub. The hub will verify the scrap and complete the request.</div>{% endif %}
     </div>
     {% endif %}

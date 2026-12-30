@@ -292,6 +292,34 @@ class PickupRequest(models.Model):
     def status_text(self):
         return self.request_status.replace("_", " ")
 
+    @property
+    def collection_settled(self):
+        """True once the collector has recorded the weights and, for a Sell request, the cash payment.
+        The customer's part is then finished. Submitting to the hub is only for the collector and the hub."""
+        if self.is_sell:
+            pay = getattr(self, "payment", None)
+            return bool(pay and pay.payment_status == PaymentStatus.PAYMENT_COMPLETED)
+        items = list(self.items.all())
+        return bool(items) and all(i.actual_weight is not None for i in items)
+
+    # What the customer sees: once the scrap is collected and paid it is all done for them,
+    # so "Submitted to hub" (an internal hub step) is never shown to the customer.
+    @property
+    def customer_status(self):
+        if self.request_status == RequestStatus.SUBMITTED_TO_HUB:
+            return RequestStatus.COMPLETED
+        if self.request_status == RequestStatus.COLLECTED and self.collection_settled:
+            return RequestStatus.COMPLETED
+        return self.request_status
+
+    @property
+    def customer_status_class(self):
+        return self.customer_status.lower()
+
+    @property
+    def customer_status_text(self):
+        return self.customer_status.replace("_", " ")
+
 
 class AssignmentStatus(models.TextChoices):
     ACTIVE = "ACTIVE", "Active"

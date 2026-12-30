@@ -26,9 +26,9 @@ def dashboard(request):
     cust = request.user.customer
     reqs = list(request_qs().filter(customer=cust))
     today = timezone.localdate()
-    active = [r for r in reqs if r.request_status not in (RequestStatus.COMPLETED, RequestStatus.REJECTED)]
+    active = [r for r in reqs if r.customer_status not in (RequestStatus.COMPLETED, RequestStatus.REJECTED)]
     arriving = sum(1 for r in active if timezone.localtime(r.preferred_datetime).date() == today)
-    done = [r for r in reqs if r.request_status == RequestStatus.COMPLETED]
+    done = [r for r in reqs if r.customer_status == RequestStatus.COMPLETED]
     recycled = sum((r.actual_total or 0) for r in done)
     month_kg = sum((r.actual_total or 0) for r in done if timezone.localtime(r.created_at).month == today.month and timezone.localtime(r.created_at).year == today.year)
     sell_done = [r for r in done if r.is_sell and r.final_total]
@@ -149,8 +149,17 @@ def new_request(request):
 def my_requests(request):
     qs = request_qs().filter(customer=request.user.customer)
     q, status = request.GET.get("q", ""), request.GET.get("status", "")
-    qs = status_filter(search_requests(qs, q), status)
-    return render_app(request, "customer/requests.html", "requests", rows=qs, q=q, status=status, statuses=RequestStatus.choices)
+    qs = search_requests(qs, q)
+    # For the customer "Completed" also covers a paid request that is still on its way to the hub.
+    settled = Q(payment__payment_status=PaymentStatus.PAYMENT_COMPLETED) | Q(request_type=RequestType.DONATE, items__actual_weight__isnull=False)
+    if status == RequestStatus.COMPLETED:
+        qs = qs.filter(Q(request_status__in=[RequestStatus.COMPLETED, RequestStatus.SUBMITTED_TO_HUB]) | (Q(request_status=RequestStatus.COLLECTED) & settled)).distinct()
+    elif status == RequestStatus.COLLECTED:
+        qs = qs.filter(request_status=RequestStatus.COLLECTED).exclude(pk__in=qs.filter(settled).values("pk"))
+    else:
+        qs = status_filter(qs, status)
+    statuses = [c for c in RequestStatus.choices if c[0] != RequestStatus.SUBMITTED_TO_HUB]
+    return render_app(request, "customer/requests.html", "requests", rows=qs, q=q, status=status, statuses=statuses)
 
 
 @role_required(Role.CUSTOMER)
