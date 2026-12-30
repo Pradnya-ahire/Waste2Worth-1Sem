@@ -112,13 +112,18 @@ class FullFlow(TestCase):
         self.client.post(reverse("collector_on_the_way", args=[r0.pk]))
         self.client.post(reverse("collector_collected", args=[r0.pk]))
         item = r0.items.first()
-        # must confirm cash payment for sell
-        self.client.post(reverse("collector_submit", args=[r0.pk]), {f"weight_{item.pk}": "8.5"})
+        # cannot submit to the hub before the payment is recorded
+        self.client.post(reverse("collector_submit", args=[r0.pk]))
         r0.refresh_from_db(); self.assertEqual(r0.request_status, RequestStatus.COLLECTED)
-        self.client.post(reverse("collector_submit", args=[r0.pk]), {f"weight_{item.pk}": "8.5", "cash_paid": "1"})
-        r0.refresh_from_db(); self.assertEqual(r0.request_status, RequestStatus.SUBMITTED_TO_HUB)
+        # step 1: "Payment completed" records the weights and the cash payment
+        self.client.post(reverse("collector_done", args=[r0.pk]), {f"weight_{item.pk}": "8.5"})
+        r0.refresh_from_db(); self.assertEqual(r0.request_status, RequestStatus.COLLECTED)
+        self.assertEqual(r0.customer_status, RequestStatus.COMPLETED)
         item.refresh_from_db(); self.assertEqual(float(item.final_value), 127.5)
         self.assertEqual(r0.payment.payment_status, "PAYMENT_COMPLETED")
+        # step 2: "Submit to hub"
+        self.client.post(reverse("collector_submit", args=[r0.pk]))
+        r0.refresh_from_db(); self.assertEqual(r0.request_status, RequestStatus.SUBMITTED_TO_HUB)
         # hub verifies
         self.login("kothrud@waste2worth.in")
         before = HubInventory.objects.filter(hub=hub, material=mat).first()

@@ -15,9 +15,11 @@ from django.utils import timezone
 from PIL import Image
 
 from .models import (
-    AccountStatus, ApprovalStatus, CollectionHub, Customer, MaterialRate, PickupRequest,
-    RequestItem, RequestType, Role, ScrapMaterial, User,
+    AccountStatus, ApprovalStatus, CollectionHub, Customer, MaterialRate, Payment, PaymentStatus,
+    PickupRequest, RequestItem, RequestStatus, RequestType, Role, ScrapMaterial, User,
 )
+from .services import set_status
+from .views.shared import build_timeline
 
 MEDIA = tempfile.mkdtemp(prefix="w2w_test_media_")
 
@@ -129,3 +131,94 @@ class CustomerModuleTest(TestCase):
         req = PickupRequest.objects.get()
         r = self.client.get(reverse("customer_requests"))
         self.assertContains(r, req.display_id)
+
+    # ---- progress list: payment step and what the customer sees
+    def make_request(self, request_type="SELL"):
+        self.client.force_login(self.user)
+        self.client.post(reverse("customer_new_request"), self.request_data(request_type=request_type))
+        return PickupRequest.objects.get()
+
+    def collect_and_pay(self, req):
+        """What the collector's 'Payment completed' button does: the cash payment is recorded."""
+        set_status(req, RequestStatus.COLLECTED, "Scrap collected from customer")
+        Payment.objects.create(
+            request=req, amount=Decimal("120"), payment_status=PaymentStatus.PAYMENT_COMPLETED,
+            paid_at=timezone.now(),
+        )
+        return PickupRequest.objects.get(pk=req.pk)
+
+    def submit_to_hub(self, req):
+        """What the collector's 'Submit to hub' button does (step 2, internal)."""
+        set_status(req, RequestStatus.SUBMITTED_TO_HUB, "Submitted to the hub for verification")
+        return PickupRequest.objects.get(pk=req.pk)
+
+    def test_sell_request_has_payment_step_after_collected(self):
+        req = self.make_request("SELL")
+        stages = build_timeline(req)
+        titles = [s["title"] for s in stages]
+        self.assertEqual(titles.index("Payment completed"), titles.index("Collected") + 1)
+        self.assertFalse(next(s for s in stages if s["title"] == "Payment completed")["done"])
+
+    def test_payment_step_is_done_when_cash_is_paid(self):
+        req = self.collect_and_pay(self.make_request("SELL"))
+        step = next(s for s in build_timeline(req) if s["title"] == "Payment completed")
+        self.assertTrue(step["done"])
+        self.assertIn("120.00", step["sub"])
+
+    def test_donation_has_no_payment_step(self):
+        req = self.make_request("DONATE")
+        self.assertNotIn("Payment completed", [s["title"] for s in build_timeline(req)])
+
+    def test_customer_is_completed_as_soon_as_payment_is_recorded(self):
+        req = self.collect_and_pay(self.make_request("SELL"))
+        self.assertEqual(req.request_status, RequestStatus.COLLECTED)        # not submitted to the hub yet
+        self.assertTrue(req.collection_settled)
+        self.assertEqual(req.customer_status, RequestStatus.COMPLETED)
+        customer_steps = build_timeline(req, for_customer=True)
+        self.assertTrue(all(s["done"] for s in customer_steps))
+        hub_steps = {s["title"]: s["done"] for s in build_timeline(req)}
+        self.assertTrue(hub_steps["Payment completed"])
+        self.assertFalse(hub_steps["Submitted to hub"])                      # still waiting for the collector
+
+    def test_unpaid_request_is_not_completed_for_customer(self):
+        req = self.make_request("SELL")
+        set_status(req, RequestStatus.COLLECTED, "Scrap collected from customer")
+        req = PickupRequest.objects.get(pk=req.pk)
+        self.assertFalse(req.collection_settled)
+        self.assertEqual(req.customer_status, RequestStatus.COLLECTED)
+
+    def test_customer_timeline_has_no_submitted_to_hub_step(self):
+        req = self.submit_to_hub(self.collect_and_pay(self.make_request("SELL")))
+        titles = [s["title"] for s in build_timeline(req, for_customer=True)]
+        self.assertNotIn("Submitted to hub", titles)
+        self.assertEqual(titles[-2:], ["Payment completed", "Completed"])
+
+    def test_hub_timeline_still_has_submitted_to_hub_step(self):
+        req = self.submit_to_hub(self.collect_and_pay(self.make_request("SELL")))
+        steps = {s["title"]: s["done"] for s in build_timeline(req)}
+        self.assertTrue(steps["Submitted to hub"])
+
+    def test_customer_pages_never_show_submitted_to_hub(self):
+        req = self.submit_to_hub(self.collect_and_pay(self.make_request("SELL")))
+        self.assertEqual(req.request_status, RequestStatus.SUBMITTED_TO_HUB)   # real status is unchanged
+        detail = self.client.get(reverse("customer_request_detail", args=[req.pk]))
+        for text in ("Submitted to hub", "SUBMITTED TO HUB", "Submitted To Hub"):
+            self.assertNotContains(detail, text)
+        self.assertContains(detail, "Payment completed")
+        listing = self.client.get(reverse("customer_requests"))
+        self.assertNotContains(listing, "SUBMITTED TO HUB")
+        self.assertContains(listing, "COMPLETED")
+
+    def test_customer_dashboard_counts_paid_request_as_done(self):
+        self.collect_and_pay(self.make_request("SELL"))     # paid, but not yet submitted to the hub
+        r = self.client.get(reverse("customer_dashboard"))
+        self.assertEqual(r.context["active_count"], 0)
+
+    def test_customer_completed_filter_includes_paid_requests(self):
+        req = self.collect_and_pay(self.make_request("SELL"))
+        done = self.client.get(reverse("customer_requests") + "?status=COMPLETED")
+        self.assertContains(done, req.display_id)
+        self.assertNotContains(done, 'value="SUBMITTED_TO_HUB"')
+        collected = self.client.get(reverse("customer_requests") + "?status=COLLECTED")
+        self.assertNotContains(collected, req.display_id)
+
